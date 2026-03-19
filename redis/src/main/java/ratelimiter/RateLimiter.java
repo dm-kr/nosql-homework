@@ -22,8 +22,21 @@ public class RateLimiter {
   }
 
   public boolean pass() {
-    // TODO: Implementation
-    return false;
+    long now = Instant.now().toEpochMilli();
+    long windowStart = now - 1000 * timeWindowSeconds;
+
+    redis.zremrangeByScore(label, 0, windowStart);
+
+    long currentRequests = redis.zcard(label);
+
+    if (currentRequests >= maxRequestCount) {
+      return false;
+    }
+
+    redis.zadd(label, now, String.valueOf(now + Math.random()));
+    redis.expire(label, timeWindowSeconds + 1);
+
+    return true;
   }
 
   public static void main(String[] args) {
